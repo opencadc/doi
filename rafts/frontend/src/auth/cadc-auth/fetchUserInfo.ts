@@ -66,10 +66,15 @@
  */
 
 import { CANFAR_USER_URL } from './constants'
-import { parseUserInfo } from '@/auth/cadc-auth/utils/parseUserInfo'
+import { cadcUsername, parseUserInfo } from '@/auth/cadc-auth/utils/parseUserInfo'
 import { TPerson } from '@/shared/model'
 
-export const fetchUserInfo = async (token?: string): Promise<TPerson | null> => {
+export type CadcAccount = {
+  profile: TPerson
+  username: string
+}
+
+export const fetchUserInfo = async (token?: string): Promise<CadcAccount | null> => {
   try {
     const userResponse = await fetch(`${CANFAR_USER_URL}`, {
       method: 'GET',
@@ -87,7 +92,10 @@ export const fetchUserInfo = async (token?: string): Promise<TPerson | null> => 
 
     const userData = await userResponse.json()
     console.log(`[fetchUserInfo] Raw CADC profile response:`, JSON.stringify(userData, null, 2))
-    return parseUserInfo(userData)
+    return {
+      profile: parseUserInfo(userData),
+      username: cadcUsername(userData),
+    }
   } catch (error) {
     console.warn('Error fetching user data:', error)
     return null

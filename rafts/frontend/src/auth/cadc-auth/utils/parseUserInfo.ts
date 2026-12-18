@@ -137,6 +137,34 @@ const extractNestedProperty = <T>(obj: { $?: T } | undefined, defaultValue: T): 
   return obj && obj.$ !== undefined ? obj.$ : defaultValue
 }
 
+function textValue(value: { $?: string | number } | string | number | undefined): string {
+  if (value == null) return ''
+  if (typeof value === 'string' || typeof value === 'number') return String(value)
+  if (value.$ != null) return String(value.$)
+  return ''
+}
+
+/** Account name from a whoami user document. ORCID and display names are not usernames. */
+export function cadcUsername(responseData: unknown): string {
+  if (!responseData || typeof responseData !== 'object') return ''
+  const record = responseData as Record<string, unknown>
+  if (typeof record.userid === 'string' && record.userid) return record.userid
+  if (typeof record.username === 'string' && record.username) return record.username
+
+  const user = record.user as CADCUser | undefined
+  if (!user) return ''
+
+  const fromPosix = textValue(user.posixDetails?.username)
+  if (fromPosix) return fromPosix
+
+  const identities = user.identities?.$ || []
+  const named = identities.find((item) => {
+    const type = item.identity?.['@type']
+    return type === 'CADC' || type === 'HTTP'
+  })
+  return textValue(named?.identity)
+}
+
 /**
  * Parses the CADC user info response into a valid Person object
  * @param responseData - The JSON response from CADC users endpoint
