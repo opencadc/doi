@@ -68,7 +68,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ACTIONS, CallBackProps, STATUS } from 'react-joyride'
+import { ACTIONS, type EventData, STATUS } from 'react-joyride'
 
 interface UseSectionTutorialProps {
   sectionName: string
@@ -92,7 +92,7 @@ export const useSectionTutorial = ({ sectionName, autoStart = false }: UseSectio
     }
   }, [autoStart, TUTORIAL_KEY])
 
-  const handleJoyrideCallback = (data: CallBackProps) => {
+  const handleJoyrideCallback = (data: EventData) => {
     const { status, type, index, action } = data
     const finishedStatuses: string[] = [STATUS.FINISHED, STATUS.SKIPPED]
 

@@ -151,9 +151,7 @@ export const assignReviewer = async (
  * @param doiId - The DOI identifier suffix (e.g., "RAFTS-7rtut-gkryn.test")
  * @returns Response with success/error information
  */
-export const claimForReview = async (
-  doiId: string,
-): Promise<IResponseData<string>> => {
+export const claimForReview = async (doiId: string): Promise<IResponseData<string>> => {
   try {
     const session = await auth()
     const accessToken = session?.accessToken
@@ -170,7 +168,9 @@ export const claimForReview = async (
 
     // Log current status before claiming
     const beforeStatus = await getDOICurrentStatus(doiId, accessToken)
-    console.log(`[claimForReview] ${doiId}: "${beforeStatus}" → "${BACKEND_STATUS.IN_REVIEW}" (reviewer: ${reviewerName})`)
+    console.log(
+      `[claimForReview] ${doiId}: "${beforeStatus}" → "${BACKEND_STATUS.IN_REVIEW}" (reviewer: ${reviewerName})`,
+    )
 
     // Claim via DOI backend API (updates VOSpace node properties)
     const url = `${SUBMIT_DOI_URL}/${doiId}`
@@ -226,9 +226,7 @@ export const claimForReview = async (
  * @param doiId - The DOI identifier suffix (e.g., "RAFTS-7rtut-gkryn.test")
  * @returns Response with success/error information
  */
-export const releaseReview = async (
-  doiId: string,
-): Promise<IResponseData<string>> => {
+export const releaseReview = async (doiId: string): Promise<IResponseData<string>> => {
   try {
     const session = await auth()
     const accessToken = session?.accessToken

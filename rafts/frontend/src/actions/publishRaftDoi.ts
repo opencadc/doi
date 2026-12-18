@@ -76,7 +76,10 @@ import { getDOICurrentStatus } from '@/actions/updateDOIStatus'
 const POLL_INTERVAL_MS = 3000
 const MAX_POLL_ATTEMPTS = 40 // 2 minutes max for locking phase
 
-const ERROR_STATUSES: string[] = [BACKEND_STATUS.ERROR_LOCKING_DATA, BACKEND_STATUS.ERROR_REGISTERING]
+const ERROR_STATUSES: string[] = [
+  BACKEND_STATUS.ERROR_LOCKING_DATA,
+  BACKEND_STATUS.ERROR_REGISTERING,
+]
 
 /**
  * Call POST /mint once.
@@ -166,7 +169,9 @@ export const publishRAFTDOI = async (
 
         // GET /status itself triggers the LOCKING_DATA → LOCKED_DATA transition
         const status = await getDOICurrentStatus(raftId, accessToken)
-        console.log(`[publishRAFTDOI] ${raftId}: poll ${i + 1}/${MAX_POLL_ATTEMPTS}, status: "${status}"`)
+        console.log(
+          `[publishRAFTDOI] ${raftId}: poll ${i + 1}/${MAX_POLL_ATTEMPTS}, status: "${status}"`,
+        )
 
         if (status === BACKEND_STATUS.LOCKED_DATA) {
           console.log(`[publishRAFTDOI] ${raftId}: data locked`)

@@ -167,7 +167,9 @@ const DOILinks = ({ dataDirectory }: DOILinksProps) => {
       </Box>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <DialogTitle
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <Typography variant="h6" component="span">
             DOI Citation
           </Typography>

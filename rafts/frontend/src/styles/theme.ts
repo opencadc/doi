@@ -67,7 +67,7 @@
 
 'use client'
 import { createTheme, ThemeOptions, alpha } from '@mui/material/styles'
-import { useTheme } from 'next-themes'
+import { useTheme } from '@/styles/ThemeMode'
 import { useMemo } from 'react'
 
 // Function to create the theme options for a specific mode
@@ -479,10 +479,10 @@ const getDesignTokens = (mode: 'light' | 'dark'): ThemeOptions => ({
 // Static theme for server-side rendering (usually defaults to light)
 export const staticTheme = createTheme(getDesignTokens('light'))
 
-// Helper to detect initial theme from DOM (next-themes sets class before hydration)
+// Helper to detect initial theme from DOM (theme script sets the class before hydration)
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof window !== 'undefined') {
-    // next-themes sets the class on <html> before React hydration
+    // ThemeMode sets the class on <html> before React hydration
     return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
   }
   return 'light' // Server-side fallback
@@ -490,7 +490,7 @@ function getInitialTheme(): 'light' | 'dark' {
 
 // Theme hook for client-side rendering
 export function useAppTheme() {
-  // Use 'system' if you want next-themes to handle OS preference initially
+  // Use 'system' if you want the theme script to follow the OS preference initially
   const { resolvedTheme } = useTheme()
   // Create theme based on the current resolved theme ('light' or 'dark')
   return useMemo(() => {

@@ -184,7 +184,13 @@ export async function downloadAttachment(
   }
 
   try {
-    const result = await downloadFromVOSpace(doiIdentifier, filename, accessToken, asText, directUrl)
+    const result = await downloadFromVOSpace(
+      doiIdentifier,
+      filename,
+      accessToken,
+      asText,
+      directUrl,
+    )
 
     if (!result.success || !result.content) {
       return { success: false, error: result.error || 'Download failed' }

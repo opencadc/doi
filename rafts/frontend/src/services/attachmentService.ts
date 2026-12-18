@@ -355,7 +355,12 @@ export async function uploadAttachment(
 
     // Create and return FileReference with the full download URL
     const downloadUrl = getAttachmentDownloadUrl(doiIdentifier, sanitizedFilename)
-    const fileReference = createFileReference(sanitizedFilename, mimeType, contentLength, downloadUrl)
+    const fileReference = createFileReference(
+      sanitizedFilename,
+      mimeType,
+      contentLength,
+      downloadUrl,
+    )
 
     return { success: true, fileReference }
   } catch (error) {

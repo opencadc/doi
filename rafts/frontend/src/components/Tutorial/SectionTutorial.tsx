@@ -68,14 +68,14 @@
 'use client'
 
 import React from 'react'
-import Joyride, { CallBackProps, Step, Styles } from 'react-joyride'
+import { Joyride, type EventData, type Step, type Styles } from 'react-joyride'
 import { useTheme } from '@mui/material/styles'
 import { useTranslations } from 'next-intl'
 
 interface SectionTutorialProps {
   run: boolean
   stepIndex: number
-  onCallback: (data: CallBackProps) => void
+  onCallback: (data: EventData) => void
   steps: Step[]
   sectionName: string
 }
@@ -86,18 +86,10 @@ const SectionTutorial: React.FC<SectionTutorialProps> = ({ run, stepIndex, onCal
 
   // Custom styles to match Material UI theme
   const joyrideStyles: Partial<Styles> = {
-    options: {
-      primaryColor: theme.palette.primary.main,
-      backgroundColor: theme.palette.background.paper,
-      textColor: theme.palette.text.primary,
-      arrowColor: theme.palette.background.paper,
-      overlayColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(0, 0, 0, 0.5)',
-      zIndex: 10000,
-    },
     spotlight: {
-      backgroundColor: 'transparent',
-      border: `2px solid ${theme.palette.primary.main}`,
-      borderRadius: theme.shape.borderRadius,
+      fill: 'transparent',
+      stroke: theme.palette.primary.main,
+      strokeWidth: 2,
     },
     tooltip: {
       backgroundColor: theme.palette.background.paper,
@@ -113,7 +105,7 @@ const SectionTutorial: React.FC<SectionTutorialProps> = ({ run, stepIndex, onCal
     tooltipContent: {
       padding: `${theme.spacing(1)} 0`,
     },
-    buttonNext: {
+    buttonPrimary: {
       backgroundColor: theme.palette.primary.main,
       borderRadius: theme.shape.borderRadius,
       color: theme.palette.primary.contrastText,
@@ -145,13 +137,19 @@ const SectionTutorial: React.FC<SectionTutorialProps> = ({ run, stepIndex, onCal
       run={run}
       stepIndex={stepIndex}
       steps={steps}
-      callback={onCallback}
+      onEvent={onCallback}
       continuous
-      showProgress
-      showSkipButton
-      disableCloseOnEsc={false}
-      disableOverlayClose={false}
-      spotlightClicks
+      options={{
+        showProgress: true,
+        buttons: ['back', 'close', 'primary', 'skip'],
+        primaryColor: theme.palette.primary.main,
+        backgroundColor: theme.palette.background.paper,
+        textColor: theme.palette.text.primary,
+        arrowColor: theme.palette.background.paper,
+        overlayColor: theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.3)' : 'rgba(0, 0, 0, 0.5)',
+        zIndex: 10000,
+        spotlightRadius: Number(theme.shape.borderRadius) || 4,
+      }}
       styles={joyrideStyles}
       locale={{
         back: t('button_back'),

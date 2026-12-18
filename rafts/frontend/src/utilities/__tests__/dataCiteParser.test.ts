@@ -125,7 +125,9 @@ describe('formatCitationText', () => {
     const citation: DOICitation = {
       identifier: '10.80791/RAFTS-test',
       identifierType: 'DOI',
-      creators: [{ name: 'Zautkin, Serhii', givenName: 'Serhii', familyName: 'Zautkin', affiliation: 'NRC' }],
+      creators: [
+        { name: 'Zautkin, Serhii', givenName: 'Serhii', familyName: 'Zautkin', affiliation: 'NRC' },
+      ],
       title: 'Test Dataset',
       publisher: 'NRC CADC',
       publicationYear: '2026',
@@ -151,6 +153,8 @@ describe('formatCitationText', () => {
       dates: [],
     }
     const text = formatCitationText(citation)
-    expect(text).toBe('Smith, Jane; Doe, John (2025). Joint Research. Publisher. DOI: 10.80791/RAFTS-multi')
+    expect(text).toBe(
+      'Smith, Jane; Doe, John (2025). Joint Research. Publisher. DOI: 10.80791/RAFTS-multi',
+    )
   })
 })

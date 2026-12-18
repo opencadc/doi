@@ -73,6 +73,7 @@ import { SUBMIT_DOI_URL, SUCCESS, MESSAGE } from '@/actions/constants'
 import { createDoiFormData } from '@/actions/utils/doiFormData'
 import { extractDOI } from '@/utilities/doiIdentifier'
 import { uploadFile } from '@/services/canfarStorage'
+import { getDOIStatus } from '@/actions/updateDOIStatus'
 import { TRaftContext } from '@/context/types'
 import { IResponseData } from '@/actions/types'
 
@@ -141,7 +142,18 @@ export const submitDOI = async (formData: TRaftContext): Promise<IResponseData<s
       version: 1,
       statusHistory: [],
     }
-    const uploadResult = await uploadFile(identifier, raftDataWithMeta, accessToken)
+    const doiStatus = await getDOIStatus(identifier, accessToken)
+    const dataDirectory = doiStatus?.dataDirectory?.trim()
+    if (!dataDirectory) {
+      console.error(`[submitDOI] ${identifier}: status returned no data directory`)
+      return {
+        [SUCCESS]: false,
+        [MESSAGE]: `DOI created (${identifier}) but its data folder was not available`,
+      }
+    }
+
+    console.log(`[submitDOI] ${identifier}: uploading RAFTS.json to ${dataDirectory}`)
+    const uploadResult = await uploadFile(identifier, raftDataWithMeta, accessToken, dataDirectory)
     if (uploadResult.error) {
       console.error('[submitDOI] RAFT.json upload failed:', uploadResult.error.message)
       return {

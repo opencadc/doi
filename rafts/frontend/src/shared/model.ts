@@ -72,6 +72,9 @@ import {
   ORCID_REGEX,
   PROP_ABSTRACT,
   PROP_ACKNOWLEDGEMENTS,
+  PROP_AI_DISCLOSURE,
+  PROP_AI_STATEMENT,
+  PROP_AI_USED,
   PROP_ALERT_ID,
   PROP_ASTROMETRY,
   PROP_AUTHOR_AFFILIATION,
@@ -214,19 +217,46 @@ export const authorSchema = z.object({
   [PROP_COLLABORATIONS]: z.array(z.string()).optional(),
 })
 
-export const observationSchema = z.object({
-  [PROP_TOPIC]: z
-    .array(z.enum(TOPIC_OPTIONS))
-    .min(1, { message: 'is_required' })
-    .nonempty({ message: 'is_required' }),
-  [PROP_OBJECT_NAME]: z.string({ message: 'is_required' }),
-  [PROP_ABSTRACT]: z.string().min(1, { message: 'is_required' }).max(2000, {
-    message: 'character_limit',
-  }),
-  [PROP_FIGURE]: z.string().optional(),
-  [PROP_ACKNOWLEDGEMENTS]: z.string().optional(),
-  [PROP_PREVIOUS_RAFTS]: z.string().optional(),
+export const aiDisclosureSchema = z.object({
+  [PROP_AI_USED]: z.boolean().optional(),
+  [PROP_AI_STATEMENT]: z.string().trim().max(2000, { message: 'ai_statement_limit' }).optional(),
 })
+
+export const observationSchema = z
+  .object({
+    [PROP_TOPIC]: z
+      .array(z.enum(TOPIC_OPTIONS))
+      .min(1, { message: 'is_required' })
+      .nonempty({ message: 'is_required' }),
+    [PROP_OBJECT_NAME]: z.string({ message: 'is_required' }),
+    [PROP_ABSTRACT]: z.string().min(1, { message: 'is_required' }).max(2000, {
+      message: 'character_limit',
+    }),
+    [PROP_FIGURE]: z.string().optional(),
+    [PROP_ACKNOWLEDGEMENTS]: z.string().optional(),
+    [PROP_PREVIOUS_RAFTS]: z.string().optional(),
+    // Optional so older RAFTS JSON still loads. The refine below requires an answer on save.
+    [PROP_AI_DISCLOSURE]: aiDisclosureSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    const disclosure = data[PROP_AI_DISCLOSURE]
+    if (!disclosure || typeof disclosure[PROP_AI_USED] !== 'boolean') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'is_required',
+        path: [PROP_AI_DISCLOSURE, PROP_AI_USED],
+      })
+      return
+    }
+
+    if (disclosure[PROP_AI_USED] && !disclosure[PROP_AI_STATEMENT]) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'is_required',
+        path: [PROP_AI_DISCLOSURE, PROP_AI_STATEMENT],
+      })
+    }
+  })
 
 export const raftSchema = z.object({
   [PROP_GENERAL_INFO]: generalSchema,

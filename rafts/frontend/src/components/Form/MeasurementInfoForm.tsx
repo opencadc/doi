@@ -184,7 +184,9 @@ const MeasurementInfoForm = ({
               label={`${t('errors')} (${t('optional')})`}
               error={!!errors.photometry?.errors}
               helperText={
-                errors.photometry?.errors ? t(errors.photometry?.errors?.message as string) : undefined
+                errors.photometry?.errors
+                  ? t(errors.photometry?.errors?.message as string)
+                  : undefined
               }
               {...register(`${PROP_PHOTOMETRY}.${PROP_ERRORS}`)}
             />
@@ -211,7 +213,9 @@ const MeasurementInfoForm = ({
               label={t('flux')}
               error={!!errors.spectroscopy?.flux}
               helperText={
-                errors.spectroscopy?.flux ? t(errors.spectroscopy?.flux?.message as string) : undefined
+                errors.spectroscopy?.flux
+                  ? t(errors.spectroscopy?.flux?.message as string)
+                  : undefined
               }
               {...register(`${PROP_SPECTROSCOPY}.${PROP_FLUX}`)}
             />
@@ -220,7 +224,9 @@ const MeasurementInfoForm = ({
               label={`${t('errors')} (${t('optional')})`}
               error={!!errors.spectroscopy?.errors}
               helperText={
-                errors.spectroscopy?.errors ? t(errors.spectroscopy?.errors?.message as string) : undefined
+                errors.spectroscopy?.errors
+                  ? t(errors.spectroscopy?.errors?.message as string)
+                  : undefined
               }
               {...register(`${PROP_SPECTROSCOPY}.${PROP_ERRORS}`)}
             />
@@ -236,7 +242,9 @@ const MeasurementInfoForm = ({
               label={`${t('position')} (${t('optional')})`}
               error={!!errors.astrometry?.position}
               helperText={
-                errors.astrometry?.position ? t(errors.astrometry?.position?.message as string) : undefined
+                errors.astrometry?.position
+                  ? t(errors.astrometry?.position?.message as string)
+                  : undefined
               }
               {...register(`${PROP_ASTROMETRY}.${PROP_POSITION}`)}
             />

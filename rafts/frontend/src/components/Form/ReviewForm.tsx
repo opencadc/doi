@@ -85,6 +85,9 @@ import {
   PROP_ABSTRACT,
   PROP_FIGURE,
   PROP_ACKNOWLEDGEMENTS,
+  PROP_AI_DISCLOSURE,
+  PROP_AI_STATEMENT,
+  PROP_AI_USED,
   PROP_EPHEMERIS,
   PROP_ORBITAL_ELEMENTS,
   PROP_MPC_ID,
@@ -171,7 +174,11 @@ const ReviewForm = ({ raftData, onOptOutChange, doiId }: ReviewFormProps) => {
         <Typography variant="subtitle1" fontWeight="bold" color="text.primary">
           {title}
         </Typography>
-        <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }} color="text.primary">
+        <Typography
+          variant="body2"
+          sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
+          color="text.primary"
+        >
           {content}
         </Typography>
       </Box>
@@ -281,6 +288,17 @@ const ReviewForm = ({ raftData, onOptOutChange, doiId }: ReviewFormProps) => {
               />
             </Box>
           )}
+          {observationInfo[PROP_AI_DISCLOSURE] &&
+            typeof observationInfo[PROP_AI_DISCLOSURE][PROP_AI_USED] === 'boolean' &&
+            renderSection(
+              t('ai_disclosure'),
+              observationInfo[PROP_AI_DISCLOSURE][PROP_AI_USED] ? t('yes') : t('no'),
+            )}
+          {observationInfo[PROP_AI_DISCLOSURE]?.[PROP_AI_USED] &&
+            renderSection(
+              t('ai_statement'),
+              observationInfo[PROP_AI_DISCLOSURE]?.[PROP_AI_STATEMENT],
+            )}
           {renderSection(t('acknowledgements'), observationInfo[PROP_ACKNOWLEDGEMENTS])}
           {renderSection(t('previouslyPublishedRafts'), observationInfo[PROP_PREVIOUS_RAFTS])}
         </Box>

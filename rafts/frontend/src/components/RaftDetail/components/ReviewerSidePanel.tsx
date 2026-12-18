@@ -72,6 +72,7 @@ import { useRouter } from 'next/navigation'
 import { RaftData } from '@/types/doi'
 import { RaftReview } from '@/types/reviews'
 import { updateDOIStatus } from '@/actions/updateDOIStatus'
+import { requestRevision } from '@/actions/requestRevision'
 import { BACKEND_STATUS, BackendStatusType, getStatusDisplayName } from '@/shared/backendStatus'
 import { claimForReview, releaseReview } from '@/actions/assignReviewer'
 import {
@@ -80,10 +81,15 @@ import {
   Box,
   Typography,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   List,
   ListItem,
   ListItemText,
+  TextField,
   Tooltip,
   CircularProgress,
   Chip,
@@ -94,6 +100,8 @@ import {
 import { CheckCircle, XCircle, Undo2, UserCheck, UserX } from 'lucide-react'
 import StatusBadge from '@/components/common/StatusBadge'
 import { formatDate, formatUserName } from '@/utilities/formatter'
+import { downloadJsonAsFile } from '@/components/Form/FileUpload/utils'
+import { REVISION_NOTE_MAX, authorViewUrl, buildRevisionMailto } from '@/utilities/revisionMailto'
 import { useTranslations } from 'next-intl'
 import { publishRAFTDOI, getMintingStatus } from '@/actions/publishRaftDoi'
 
@@ -111,6 +119,10 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
   const [showAllHistory, setShowAllHistory] = useState(false)
   const [mintingStep, setMintingStep] = useState(-1) // -1 = not minting
   const [mintingLabel, setMintingLabel] = useState('')
+  const [revisionOpen, setRevisionOpen] = useState(false)
+  const [revisionNote, setRevisionNote] = useState('')
+  const [revisionReady, setRevisionReady] = useState(false)
+  const [revisionNoteSaved, setRevisionNoteSaved] = useState(true)
   const mintingRef = useRef(false)
   const t = useTranslations('raft_table')
 
@@ -149,6 +161,66 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
   const raftId = raftData._id || raftData.id || ''
   // Get the assigned reviewer from the DOI data (if available)
   const assignedReviewer = raftData.reviewer || null
+  const submitterEmail = raftData.authorInfo?.correspondingAuthor?.email || ''
+
+  const closeRevisionDialog = () => {
+    const shouldRefresh = revisionReady
+    setRevisionOpen(false)
+    setRevisionReady(false)
+    setRevisionNote('')
+    if (shouldRefresh) {
+      router.refresh()
+    }
+  }
+
+  const handleRequestRevision = async () => {
+    try {
+      setActionLoading(true)
+      setStatusAction(BACKEND_STATUS.IN_PROGRESS)
+
+      const result = await requestRevision(raftId, raftData.dataDirectory, revisionNote)
+      if (result.success) {
+        setRevisionNoteSaved(result.data?.noteSaved !== false)
+        setRevisionReady(true)
+        onNotify('success', result.message || 'RAFTS status changed to Draft.')
+      } else {
+        onNotify('error', result.message || 'Failed to request a revision.')
+      }
+    } catch (error) {
+      console.error('Error requesting revision:', error)
+      onNotify('error', 'An unexpected error occurred.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const openRevisionDraft = () => {
+    try {
+      downloadJsonAsFile(raftData, 'RAFTS.json')
+    } catch (error) {
+      console.error('Error downloading RAFTS JSON:', error)
+      onNotify('error', 'Failed to download RAFTS.json.')
+      return
+    }
+
+    if (!submitterEmail) {
+      onNotify('error', 'No submitter email is available for this RAFTS.')
+      closeRevisionDialog()
+      return
+    }
+
+    const mailto = buildRevisionMailto({
+      email: submitterEmail,
+      title: raftData.generalInfo?.title || '',
+      identifier: raftId,
+      viewUrl: authorViewUrl(window.location.href),
+      note: revisionNote,
+    })
+    const anchor = document.createElement('a')
+    anchor.href = mailto
+    anchor.click()
+    closeRevisionDialog()
+  }
 
   // Handle claiming a RAFT for review
   // This sets both reviewer AND status in a single API call
@@ -483,15 +555,16 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
               <Button
                 variant="outlined"
                 color="warning"
-                onClick={() => handleStatusChange(BACKEND_STATUS.IN_PROGRESS)}
+                onClick={() => {
+                  setRevisionNote('')
+                  setRevisionReady(false)
+                  setRevisionNoteSaved(true)
+                  setRevisionOpen(true)
+                }}
                 startIcon={<Undo2 />}
                 disabled={actionLoading}
               >
-                {actionLoading && statusAction === BACKEND_STATUS.IN_PROGRESS ? (
-                  <CircularProgress size={24} color="inherit" />
-                ) : (
-                  'Request Revision'
-                )}
+                Request Revision
               </Button>
             </Tooltip>
             <Tooltip title="Release this review and make it available for other reviewers">
@@ -526,7 +599,15 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
                     </Step>
                   ))}
                 </Stepper>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mt: 1, gap: 1 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mt: 1,
+                    gap: 1,
+                  }}
+                >
                   <CircularProgress size={16} />
                   <Typography variant="body2" color="text.secondary">
                     {mintingLabel}
@@ -593,9 +674,11 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
       case BACKEND_STATUS.LOCKED_DATA:
       case BACKEND_STATUS.REGISTERING: {
         const resumeStep =
-          currentStatus === BACKEND_STATUS.LOCKING_DATA ? 1 :
-          currentStatus === BACKEND_STATUS.LOCKED_DATA ? 2 :
-          2
+          currentStatus === BACKEND_STATUS.LOCKING_DATA
+            ? 1
+            : currentStatus === BACKEND_STATUS.LOCKED_DATA
+              ? 2
+              : 2
         return (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
             <Stepper activeStep={mintingStep >= 0 ? mintingStep : resumeStep} alternativeLabel>
@@ -655,11 +738,7 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
               startIcon={<CheckCircle />}
               disabled={actionLoading}
             >
-              {actionLoading ? (
-                <CircularProgress size={24} color="inherit" />
-              ) : (
-                'Retry Publish'
-              )}
+              {actionLoading ? <CircularProgress size={24} color="inherit" /> : 'Retry Publish'}
             </Button>
           </Box>
         )
@@ -692,92 +771,142 @@ export default function ReviewerSidePanel({ raftData, review, onNotify }: Review
   }
 
   return (
-    <Card sx={{ position: 'sticky', top: 20, borderRadius: 2 }}>
-      <CardContent>
-        <Typography variant="h6" gutterBottom>
-          Review Information
-        </Typography>
+    <>
+      <Card sx={{ position: 'sticky', top: 20, borderRadius: 2 }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom>
+            Review Information
+          </Typography>
 
-        {/* Assigned Reviewers */}
-        <Box sx={{ mb: 2 }}>
+          {/* Assigned Reviewers */}
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="subtitle2" gutterBottom>
+              Assigned Reviewers
+            </Typography>
+            {renderAssignedReviewers()}
+          </Box>
+
+          <Divider sx={{ my: 2 }} />
+
           <Typography variant="subtitle2" gutterBottom>
-            Assigned Reviewers
+            Submission Details
           </Typography>
-          {renderAssignedReviewers()}
-        </Box>
 
-        <Divider sx={{ my: 2 }} />
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Created by
+            </Typography>
+            <Typography variant="body2">{raftData.createdBy || 'N/A'}</Typography>
+          </Box>
 
-        <Typography variant="subtitle2" gutterBottom>
-          Submission Details
-        </Typography>
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Submitted
+            </Typography>
+            <Typography variant="body2">
+              {raftData.submittedAt
+                ? formatDate(raftData.submittedAt)
+                : raftData.createdAt
+                  ? formatDate(raftData.createdAt)
+                  : 'N/A'}
+            </Typography>
+          </Box>
 
-        <Box sx={{ mb: 2 }}>
-          <Typography variant="body2" color="text.secondary">
-            Created by
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Topic
+            </Typography>
+            {raftData.observationInfo?.topic?.map?.((top) => (
+              <Chip
+                key={top}
+                label={top.replace(/_/g, ' ')}
+                size="small"
+                color="secondary"
+                variant="outlined"
+                sx={{ textTransform: 'capitalize', mb: 0.5 }}
+              />
+            ))}
+          </Box>
+
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Current Version
+            </Typography>
+            <Typography variant="body2">
+              v{raftData.version || review?.currentVersion || 1}
+            </Typography>
+          </Box>
+
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="body2" color="text.secondary">
+              Current Status
+            </Typography>
+            <StatusBadge status={raftData.generalInfo?.status} />
+          </Box>
+
+          {/* Status History Section */}
+          <Divider sx={{ my: 2 }} />
+          <Typography variant="subtitle2" gutterBottom>
+            Status History
           </Typography>
-          <Typography variant="body2">{raftData.createdBy || 'N/A'}</Typography>
-        </Box>
+          {renderStatusHistory()}
 
-        <Box sx={{ mb: 2 }}>
-          <Typography variant="body2" color="text.secondary">
-            Submitted
-          </Typography>
-          <Typography variant="body2">
-            {raftData.submittedAt
-              ? formatDate(raftData.submittedAt)
-              : raftData.createdAt
-                ? formatDate(raftData.createdAt)
-                : 'N/A'}
-          </Typography>
-        </Box>
+          <Divider sx={{ my: 2 }} />
 
-        <Box sx={{ mb: 2 }}>
-          <Typography variant="body2" color="text.secondary">
-            Topic
+          <Typography variant="subtitle2" gutterBottom>
+            Actions
           </Typography>
-          {raftData.observationInfo?.topic?.map?.((top) => (
-            <Chip
-              key={top}
-              label={top.replace(/_/g, ' ')}
-              size="small"
-              color="secondary"
-              variant="outlined"
-              sx={{ textTransform: 'capitalize', mb: 0.5 }}
+          {getAvailableActions()}
+        </CardContent>
+      </Card>
+
+      <Dialog open={revisionOpen} onClose={closeRevisionDialog} fullWidth maxWidth="sm">
+        <DialogTitle>Request Revision</DialogTitle>
+        <DialogContent>
+          {revisionReady ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 1 }}>
+              <Typography variant="body2">
+                {submitterEmail
+                  ? `The RAFTS is back with the author. Open an email draft to ${submitterEmail}. RAFTS.json will download so you can attach it before sending.`
+                  : 'The RAFTS is back with the author. This submission has no corresponding-author email. RAFTS.json will still download.'}
+              </Typography>
+              {!revisionNoteSaved && (
+                <Typography variant="body2" color="warning.main">
+                  The revision note was not saved on the submission. It is still included in the
+                  email draft.
+                </Typography>
+              )}
+            </Box>
+          ) : (
+            <TextField
+              autoFocus
+              margin="dense"
+              label="Revision note"
+              placeholder="What should the author change?"
+              value={revisionNote}
+              onChange={(event) => setRevisionNote(event.target.value.slice(0, REVISION_NOTE_MAX))}
+              fullWidth
+              multiline
+              minRows={4}
+              helperText={`${revisionNote.length}/${REVISION_NOTE_MAX}. Included in the email draft and saved on the submission.`}
             />
-          ))}
-        </Box>
-
-        <Box sx={{ mb: 2 }}>
-          <Typography variant="body2" color="text.secondary">
-            Current Version
-          </Typography>
-          <Typography variant="body2">
-            v{raftData.version || review?.currentVersion || 1}
-          </Typography>
-        </Box>
-
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="body2" color="text.secondary">
-            Current Status
-          </Typography>
-          <StatusBadge status={raftData.generalInfo?.status} />
-        </Box>
-
-        {/* Status History Section */}
-        <Divider sx={{ my: 2 }} />
-        <Typography variant="subtitle2" gutterBottom>
-          Status History
-        </Typography>
-        {renderStatusHistory()}
-
-        <Divider sx={{ my: 2 }} />
-
-        <Typography variant="subtitle2" gutterBottom>
-          Actions
-        </Typography>
-        {getAvailableActions()}
-      </CardContent>
-    </Card>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeRevisionDialog} disabled={actionLoading}>
+            {revisionReady ? 'Close' : 'Cancel'}
+          </Button>
+          {revisionReady ? (
+            <Button variant="contained" onClick={openRevisionDraft}>
+              {submitterEmail ? 'Open email draft' : 'Download RAFTS.json'}
+            </Button>
+          ) : (
+            <Button variant="contained" onClick={handleRequestRevision} disabled={actionLoading}>
+              {actionLoading ? <CircularProgress size={22} color="inherit" /> : 'Request Revision'}
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
+    </>
   )
 }

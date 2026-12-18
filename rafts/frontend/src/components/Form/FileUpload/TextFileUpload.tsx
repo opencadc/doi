@@ -162,7 +162,10 @@ const TextFileUpload: React.FC<TextFileUploadProps> = ({
   // reference changes but the value is identical (e.g. parseStoredAttachment
   // returning a new FileReference object from the same JSON on every render).
   const initialTextKey = useMemo(
-    () => (isFileReference(initialText) ? initialText.filename + initialText.uploadedAt : String(initialText ?? '')),
+    () =>
+      isFileReference(initialText)
+        ? initialText.filename + initialText.uploadedAt
+        : String(initialText ?? ''),
     [initialText],
   )
 
@@ -199,7 +202,7 @@ const TextFileUpload: React.FC<TextFileUploadProps> = ({
     }
 
     resolveInitialText()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTextKey])
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -254,7 +257,9 @@ const TextFileUpload: React.FC<TextFileUploadProps> = ({
       setIsLoading(true)
       try {
         // Only read text preview for text-like files (skip binary/image files)
-        const isTextFile = file.type.startsWith('text/') || file.type === '' ||
+        const isTextFile =
+          file.type.startsWith('text/') ||
+          file.type === '' ||
           /\.(txt|csv|tsv|psv|xml|json|ades|mpc|dat|log)$/i.test(file.name)
         if (showPreview && isTextFile) {
           const textContent = await readFileAsText(file)

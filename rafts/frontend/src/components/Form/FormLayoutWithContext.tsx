@@ -99,7 +99,14 @@ import { useTranslations } from 'next-intl'
 import { Button, Alert, Snackbar, Grid } from '@mui/material'
 import RaftBreadcrumbs from '@/components/RaftDetail/components/RaftBreadcrumbs'
 import { useRouter } from '@/i18n/routing'
-import { TAuthor, TMiscInfo, TObservation, TRaftSubmission, TSection, TTechInfo } from '@/shared/model'
+import {
+  TAuthor,
+  TMiscInfo,
+  TObservation,
+  TRaftSubmission,
+  TSection,
+  TTechInfo,
+} from '@/shared/model'
 import JsonImportComponent from '@/components/Form/FileUpload/JsonImportComponent'
 import WarningDialog from '@/components/Layout/WarningDialog'
 import { AttentionBanner } from '@/components/Layout/AttentionBanner'

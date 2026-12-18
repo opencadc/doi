@@ -180,35 +180,34 @@ const LandingChoice = ({ session }: { session: Session | null }) => {
             borderRadius: 1,
           }}
         >
-        <Image
-          src={landingImage}
-          alt=""
-          fill
-          priority
-          style={{ objectFit: 'cover', objectPosition: 'center' }}
-        />
-        <Box
-          sx={{
-            position: 'relative',
-            zIndex: 1,
-            py: 4,
-            px: 2,
-            backgroundColor: theme.palette.mode === 'dark'
-              ? 'rgba(0,0,0,0.7)'
-              : 'rgba(255,255,255,0.8)',
-            borderRadius: 2,
-          }}
-        >
-          <Typography variant="h3" component="h1" gutterBottom fontWeight="bold">
-            {t('hero_title')}
-          </Typography>
-          <Typography variant="h6" color="text.secondary" component={'p'}>
-            {t('hero_subtitle')}
-          </Typography>
-          <Typography component={'p'} variant="body1" color="text.secondary" sx={{ mt: 2 }}>
-            {t('hero_description')}
-          </Typography>
-        </Box>
+          <Image
+            src={landingImage}
+            alt=""
+            fill
+            priority
+            style={{ objectFit: 'cover', objectPosition: 'center' }}
+          />
+          <Box
+            sx={{
+              position: 'relative',
+              zIndex: 1,
+              py: 4,
+              px: 2,
+              backgroundColor:
+                theme.palette.mode === 'dark' ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.8)',
+              borderRadius: 2,
+            }}
+          >
+            <Typography variant="h3" component="h1" gutterBottom fontWeight="bold">
+              {t('hero_title')}
+            </Typography>
+            <Typography variant="h6" color="text.secondary" component={'p'}>
+              {t('hero_subtitle')}
+            </Typography>
+            <Typography component={'p'} variant="body1" color="text.secondary" sx={{ mt: 2 }}>
+              {t('hero_description')}
+            </Typography>
+          </Box>
         </Box>
       </Paper>
 

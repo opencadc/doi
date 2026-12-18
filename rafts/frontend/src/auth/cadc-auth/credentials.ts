@@ -103,8 +103,9 @@ export const {
          await setupCrossDomainCookies(token, `${CADC_COOKIE_DOMAIN_URL}${token}`)
  */
           // Step 3: Fetch user information
-          const user: User | null = await fetchUserInfo(token)
-          if (!user) return null
+          const account = await fetchUserInfo(token)
+          if (!account) return null
+          const user = account.profile
 
           // Step 4: Fetch user groups/roles
           const { role: userRole, groups: userGroups } = await fetchUserGroups(token)
@@ -118,7 +119,7 @@ export const {
 
           // Step 5: Combine all information into a complete user object
           return {
-            id: credentials.username as string,
+            id: (credentials.username as string) || account.username,
             ...user,
             accessToken: token,
             role: userRole,
@@ -142,20 +143,20 @@ export const {
           if (!token) return null
 
           // Use the SSO token as Bearer to fetch user info (same CADC AC APIs)
-          const user: User | null = await fetchUserInfo(token)
-          if (!user) return null
+          const account = await fetchUserInfo(token)
+          if (!account) return null
 
           const { role: userRole, groups: userGroups } = await fetchUserGroups(token)
 
-          console.log(`[AUTH] SSO login: ${user.id}`, {
-            profile: user,
+          console.log(`[AUTH] SSO login: ${account.username}`, {
+            profile: account.profile,
             role: userRole,
             groups: userGroups,
           })
 
           return {
-            id: user.id || '',
-            ...user,
+            id: account.username,
+            ...account.profile,
             accessToken: token,
             role: userRole,
             groups: userGroups,
@@ -177,9 +178,8 @@ export const {
         token.affiliation = user.affiliation
         const firstName = user.firstName?.trim()
         const lastName = user.lastName?.trim()
-        token.name = firstName || lastName
-          ? [firstName, lastName].filter(Boolean).join(' ')
-          : user.id || ''
+        token.name =
+          firstName || lastName ? [firstName, lastName].filter(Boolean).join(' ') : user.id || ''
       }
       return token
     },

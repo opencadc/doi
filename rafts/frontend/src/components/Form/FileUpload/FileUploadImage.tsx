@@ -156,7 +156,10 @@ const FileUploadImage: React.FC<FileUploadImageProps> = ({
   // reference changes but the value is identical (e.g. parseStoredAttachment
   // returning a new FileReference object from the same JSON on every render).
   const initialImageKey = useMemo(
-    () => (isFileReference(initialImage) ? initialImage.filename + initialImage.uploadedAt : String(initialImage ?? '')),
+    () =>
+      isFileReference(initialImage)
+        ? initialImage.filename + initialImage.uploadedAt
+        : String(initialImage ?? ''),
     [initialImage],
   )
 
@@ -207,7 +210,7 @@ const FileUploadImage: React.FC<FileUploadImageProps> = ({
     }
 
     resolveInitialImage()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialImageKey])
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {

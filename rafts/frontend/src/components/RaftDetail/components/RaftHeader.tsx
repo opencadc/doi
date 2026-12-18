@@ -272,30 +272,48 @@ export default function RaftHeader({
             </Tooltip>
           )}
 
-          <Tooltip title="Download RAFTS">
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Download size={18} />}
-              onClick={onDownload}
-              disabled
-              sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 'calc(50% - 4px)', md: 'auto' } }}
+          <Tooltip title="Download is not available yet">
+            <Box
+              component="span"
+              sx={{
+                display: 'inline-flex',
+                flexGrow: { xs: 1, md: 0 },
+                minWidth: { xs: 'calc(50% - 4px)', md: 'auto' },
+              }}
             >
-              Download
-            </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Download size={18} />}
+                onClick={onDownload}
+                disabled
+                sx={{ width: '100%' }}
+              >
+                Download
+              </Button>
+            </Box>
           </Tooltip>
 
-          <Tooltip title="Share RAFTS">
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Share2 size={18} />}
-              onClick={onShare}
-              disabled
-              sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 'calc(50% - 4px)', md: 'auto' } }}
+          <Tooltip title="Share is not available yet">
+            <Box
+              component="span"
+              sx={{
+                display: 'inline-flex',
+                flexGrow: { xs: 1, md: 0 },
+                minWidth: { xs: 'calc(50% - 4px)', md: 'auto' },
+              }}
             >
-              Share
-            </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Share2 size={18} />}
+                onClick={onShare}
+                disabled
+                sx={{ width: '100%' }}
+              >
+                Share
+              </Button>
+            </Box>
           </Tooltip>
 
           {isEditable && (
