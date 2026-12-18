@@ -71,22 +71,44 @@ import { auth } from '@/auth/cadc-auth/credentials'
 import { SUBMIT_DOI_URL } from '@/actions/constants'
 import { parseXmlToJson } from '@/utilities/xmlParser'
 import { DOIData, RaftData } from '@/types/doi'
-import { downloadRaftFilePublic } from '@/services/canfarStorage'
-import { TRaftContext } from '@/context/types'
 import { BACKEND_STATUS } from '@/shared/backendStatus'
 import { RaftApiResponse } from '@/actions/getRafts'
 
-/**
- * Fetch all published (minted) DOIs from the DOI backend and enrich with RAFT.json data.
- * Minted DOIs have public data directories, so RAFT.json can be fetched without auth.
- */
-export const getPublishedRafts = async (): Promise<{
+type PublishedResult = {
   success: boolean
   data?: RaftApiResponse
   error?: string
-}> => {
+}
+
+const LIST_TTL_MS = 60_000
+let cachedList: { at: number; value: PublishedResult } | null = null
+let listInFlight: Promise<PublishedResult> | null = null
+
+function raftFromDoi(doi: DOIData): RaftData {
+  const raftSuffix = doi.identifier.split('/').pop() || doi.identifier
+  return {
+    _id: raftSuffix,
+    id: raftSuffix,
+    generalInfo: {
+      title: doi.title || raftSuffix,
+      status: (doi.status || 'minted') as 'minted',
+    },
+    relatedRafts: [],
+    generateForumPost: false,
+    createdBy: '',
+    createdAt: '',
+    updatedAt: '',
+    doi: doi.identifier,
+    dataDirectory: doi.dataDirectory,
+  } as unknown as RaftData
+}
+
+/**
+ * Published list comes from the DOI status catalogue.
+ * RAFTS.json is loaded only when a single record is opened.
+ */
+async function loadPublishedRafts(): Promise<PublishedResult> {
   try {
-    // Try authenticated fetch first (server-side), fall back to unauthenticated
     const session = await auth().catch(() => null)
     const accessToken = session?.accessToken
 
@@ -97,98 +119,23 @@ export const getPublishedRafts = async (): Promise<{
       headers.Cookie = `CADC_SSO=${accessToken}`
     }
 
-    console.log(`[getPublishedRafts] Fetching DOIs from: ${SUBMIT_DOI_URL}`)
-    console.log(`[getPublishedRafts] Auth token present: ${!!accessToken}`)
-
     const response = await fetch(SUBMIT_DOI_URL, {
       method: 'GET',
       headers,
     })
 
-    console.log(`[getPublishedRafts] Response status: ${response.status}`)
-
     if (!response.ok) {
-      const errorText = await response.text().catch(() => '')
-      console.error('[getPublishedRafts] Error response:', response.status, errorText)
+      console.error('[getPublishedRafts] DOI list failed:', response.status)
       return {
         success: false,
         error: `Request failed with status ${response.status}`,
       }
     }
 
-    const xmlString = await response.text()
-    console.log(`[getPublishedRafts] Full XML response:\n`, xmlString)
-
-    const doiDataList: DOIData[] = await parseXmlToJson(xmlString)
-    console.log(`[getPublishedRafts] Parsed ${doiDataList.length} DOIs total`)
-    console.log(`[getPublishedRafts] All statuses:`, doiDataList.map((d) => `${d.identifier}: "${d.status}"`))
-
-    // Filter to only minted DOIs
-    const mintedDois = doiDataList.filter(
-      (doi) => doi.status?.toLowerCase() === BACKEND_STATUS.MINTED,
-    )
-    console.log(`[getPublishedRafts] Minted DOIs: ${mintedDois.length}`)
-
-    // Fetch RAFT.json for each minted DOI (public data, no auth needed)
-    const rafts: RaftData[] = []
-
-    for (const doi of mintedDois) {
-      try {
-        const identifierParts = doi.identifier.split('/')
-        const raftSuffix = identifierParts[identifierParts.length - 1]
-        console.log(`[getPublishedRafts] Fetching RAFT.json for: ${doi.identifier}, dataDir: ${doi.dataDirectory}`)
-
-        const raftResponse = await downloadRaftFilePublic(doi.dataDirectory)
-
-        console.log(`[getPublishedRafts] RAFT.json response for ${doi.identifier}: success=${raftResponse.success}, hasData=${!!raftResponse.data}, message=${raftResponse.message || 'none'}`)
-
-        if (raftResponse.success && raftResponse.data) {
-          const raftData = raftResponse.data as TRaftContext
-
-          if (raftData.generalInfo && doi.status) {
-            raftData.generalInfo.status = doi.status as typeof raftData.generalInfo.status
-          }
-
-          rafts.push({
-            _id: raftSuffix,
-            id: raftSuffix,
-            ...raftData,
-            relatedRafts: [],
-            generateForumPost: false,
-            createdBy:
-              ((raftData as Record<string, unknown>).createdBy as string) ||
-              raftData.authorInfo?.correspondingAuthor?.email ||
-              '',
-            createdAt: ((raftData as Record<string, unknown>).createdAt as string) || '',
-            updatedAt: ((raftData as Record<string, unknown>).updatedAt as string) || '',
-            doi: doi.identifier,
-            dataDirectory: doi.dataDirectory,
-          } as RaftData)
-        } else {
-          // No RAFT.json — build RaftData from DOI XML metadata
-          console.warn('[getPublishedRafts] No RAFT.json for:', doi.identifier, '— using DOI metadata')
-          rafts.push({
-            _id: raftSuffix,
-            id: raftSuffix,
-            generalInfo: {
-              title: doi.title || raftSuffix,
-              status: (doi.status || 'minted') as 'minted',
-            },
-            relatedRafts: [],
-            generateForumPost: false,
-            createdBy: '',
-            createdAt: '',
-            updatedAt: '',
-            doi: doi.identifier,
-            dataDirectory: doi.dataDirectory,
-          } as unknown as RaftData)
-        }
-      } catch (err) {
-        console.error('[getPublishedRafts] Error fetching RAFT for:', doi.identifier, err)
-      }
-    }
-
-    console.log(`[getPublishedRafts] Final result: ${rafts.length} RAFTs enriched with RAFT.json`)
+    const doiDataList: DOIData[] = await parseXmlToJson(await response.text())
+    const rafts = doiDataList
+      .filter((doi) => doi.status?.toLowerCase() === BACKEND_STATUS.MINTED)
+      .map(raftFromDoi)
 
     return {
       success: true,
@@ -210,4 +157,22 @@ export const getPublishedRafts = async (): Promise<{
       error: error instanceof Error ? error.message : 'An unknown error occurred',
     }
   }
+}
+
+export const getPublishedRafts = async (): Promise<PublishedResult> => {
+  if (cachedList && Date.now() - cachedList.at < LIST_TTL_MS) {
+    return cachedList.value
+  }
+  if (listInFlight) return listInFlight
+
+  listInFlight = loadPublishedRafts()
+    .then((value) => {
+      if (value.success) cachedList = { at: Date.now(), value }
+      return value
+    })
+    .finally(() => {
+      listInFlight = null
+    })
+
+  return listInFlight
 }

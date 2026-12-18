@@ -69,18 +69,25 @@ import { NextRequest } from 'next/server'
 import { redirect } from 'next/navigation'
 import { signIn } from '@/auth/cadc-auth/credentials'
 import { parseCADCSSOCookie } from '@/auth/cadc-auth/parseCADCSSOCookie'
+import { safeReturnPath } from '@/auth/cadc-auth/accessSso'
+
+function loginFallback(returnUrl: string): never {
+  const params = new URLSearchParams({ sso: 'failed' })
+  if (returnUrl !== '/') params.set('returnUrl', returnUrl)
+  redirect(`/login?${params.toString()}`)
+}
 
 export async function GET(request: NextRequest) {
   const cadcSso = request.cookies.get('CADC_SSO')?.value
-  const returnUrl = request.nextUrl.searchParams.get('returnUrl') || '/'
+  const returnUrl = safeReturnPath(request.nextUrl.searchParams.get('returnUrl'))
 
   if (!cadcSso) {
-    redirect('/login')
+    loginFallback(returnUrl)
   }
 
   const tokenInfo = parseCADCSSOCookie(cadcSso)
   if (!tokenInfo) {
-    redirect('/login')
+    loginFallback(returnUrl)
   }
 
   try {
@@ -98,6 +105,6 @@ export async function GET(request: NextRequest) {
     }
     // For other errors (e.g. CADC APIs rejected the token), fall through to login
     console.error('[SSO] Auto-login failed:', error)
-    redirect('/login')
+    loginFallback(returnUrl)
   }
 }

@@ -68,15 +68,19 @@
 'use server'
 
 import { signIn, signOut } from '@/auth/cadc-auth/credentials'
+import { authenticateUser as loginWithAccessControl } from '@/auth/cadc-auth/authenticateUser'
+import { appLandingUrl, requestAccessSsoUrl } from '@/auth/cadc-auth/accessSso'
 
 export interface AuthState {
   success: boolean
   error: null | string
+  ssoUrl?: string | null
 }
 export interface LoginFormValues {
   username: string
   password: string
   turnstileToken?: string
+  returnUrl?: string
 }
 
 // Verify Turnstile token with Cloudflare
@@ -105,11 +109,23 @@ async function verifyTurnstile(token: string): Promise<boolean> {
   }
 }
 
-export const authenticateUser = async (prevState: AuthState | null, formData: LoginFormValues) => {
+function loginValues(formData: FormData): LoginFormValues {
+  const turnstileToken = formData.get('turnstileToken')
+  const returnUrl = formData.get('returnUrl')
+  return {
+    username: String(formData.get('username') ?? ''),
+    password: String(formData.get('password') ?? ''),
+    turnstileToken: typeof turnstileToken === 'string' && turnstileToken ? turnstileToken : undefined,
+    returnUrl: typeof returnUrl === 'string' && returnUrl ? returnUrl : undefined,
+  }
+}
+
+export const authenticateUser = async (prevState: AuthState | null, formData: FormData) => {
+  const values = loginValues(formData)
   try {
     // Verify Turnstile token if provided
-    if (formData.turnstileToken) {
-      const isValid = await verifyTurnstile(formData.turnstileToken)
+    if (values.turnstileToken) {
+      const isValid = await verifyTurnstile(values.turnstileToken)
       if (!isValid) {
         return {
           success: false,
@@ -124,13 +140,43 @@ export const authenticateUser = async (prevState: AuthState | null, formData: Lo
       }
     }
 
-    await signIn('credentials', {
-      username: formData.username,
-      password: formData.password,
-      redirect: false,
-    })
+    const token = await loginWithAccessControl(values.username, values.password)
+    if (!token) {
+      return {
+        success: false,
+        error: 'Invalid credentials or server error',
+      }
+    }
 
-    return { success: true, error: null }
+    try {
+      await signIn('cadc-sso', {
+        token,
+        redirect: false,
+      })
+    } catch (error) {
+      const digest = (error as { digest?: string })?.digest
+      if (!(typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT'))) {
+        console.error('Authentication error:', error)
+        return {
+          success: false,
+          error: 'Invalid credentials or server error',
+        }
+      }
+    }
+
+    const landing = appLandingUrl(values.returnUrl)
+    let ssoUrl: string | null = null
+    if (!landing) {
+      console.warn('[SSO] access hand-off skipped: NEXTAUTH_URL is not a usable landing URL')
+    } else {
+      try {
+        ssoUrl = await requestAccessSsoUrl(token, landing)
+      } catch (error) {
+        console.warn('[SSO] access hand-off skipped:', error)
+      }
+    }
+
+    return { success: true, error: null, ssoUrl }
   } catch (error) {
     console.error('Authentication error:', error)
     return {

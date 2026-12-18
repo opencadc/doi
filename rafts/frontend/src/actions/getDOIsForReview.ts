@@ -155,7 +155,9 @@ export const getDOIsForReview = async (
 
     console.log(`[getDOIsForReview] Loaded ${doiDataList.length} DOIs from backend:`)
     doiDataList.forEach((doi) => {
-      console.log(`  - ${doi.identifier}: status="${doi.status}", reviewer="${doi.reviewer || 'none'}"`)
+      console.log(
+        `  - ${doi.identifier}: status="${doi.status}", reviewer="${doi.reviewer || 'none'}"`,
+      )
     })
 
     // Calculate counts for all statuses

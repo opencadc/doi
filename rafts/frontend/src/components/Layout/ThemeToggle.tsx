@@ -67,7 +67,7 @@
 
 'use client'
 
-import { useTheme } from 'next-themes'
+import { useTheme } from '@/styles/ThemeMode'
 import { ReactNode, useEffect, useState, MouseEvent } from 'react'
 import { IconButton, Tooltip, Menu, MenuItem, ListItemIcon, ListItemText } from '@mui/material'
 import { DarkMode, LightMode, SettingsBrightness, Check } from '@mui/icons-material'

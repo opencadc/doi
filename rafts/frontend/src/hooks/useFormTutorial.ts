@@ -68,7 +68,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { ACTIONS, CallBackProps, STATUS } from 'react-joyride'
+import { ACTIONS, type EventData, STATUS } from 'react-joyride'
 
 const TUTORIAL_KEY = 'raft-form-tutorial-completed'
 
@@ -85,7 +85,7 @@ export const useFormTutorial = () => {
     }
   }, [])
 
-  const handleJoyrideCallback = (data: CallBackProps) => {
+  const handleJoyrideCallback = (data: EventData) => {
     const { status, type, index, action } = data
     const finishedStatuses: string[] = [STATUS.FINISHED, STATUS.SKIPPED]
 

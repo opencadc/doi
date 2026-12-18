@@ -72,6 +72,7 @@ import convertToDataCite from '@/utilities/jsonToDataCite'
 import { SUBMIT_DOI_URL, MESSAGE, SUCCESS } from '@/actions/constants'
 import { createDoiFormData } from '@/actions/utils/doiFormData'
 import { uploadFile, downloadRaftFile } from '@/services/canfarStorage'
+import { getDOIStatus } from '@/actions/updateDOIStatus'
 import { TRaftContext } from '@/context/types'
 import { IResponseData } from '@/actions/types'
 import { OPTION_REVIEW, OPTION_DRAFT } from '@/shared/constants'
@@ -200,7 +201,11 @@ export const updateDOI = async (
       }
     }
 
-    const uploadResult = await uploadFile(id, updatedFormData, accessToken)
+    let dataDirectory = formData.dataDirectory
+    if (!dataDirectory) {
+      dataDirectory = (await getDOIStatus(id, accessToken))?.dataDirectory
+    }
+    const uploadResult = await uploadFile(id, updatedFormData, accessToken, dataDirectory)
     if (uploadResult.error) {
       console.error('[updateDOI] RAFT.json upload failed:', uploadResult.error.message)
       return {

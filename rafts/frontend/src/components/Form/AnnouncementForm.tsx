@@ -83,6 +83,9 @@ import {
   PROP_ABSTRACT,
   PROP_FIGURE,
   PROP_ACKNOWLEDGEMENTS,
+  PROP_AI_DISCLOSURE,
+  PROP_AI_STATEMENT,
+  PROP_AI_USED,
   TOPIC_OPTIONS,
   PROP_PREVIOUS_RAFTS,
 } from '@/shared/constants'
@@ -94,7 +97,11 @@ import { FileReference, isFileReference, parseStoredAttachment } from '@/types/a
 import {
   Button,
   FormControl,
+  FormControlLabel,
+  FormLabel,
   InputLabel,
+  Radio,
+  RadioGroup,
   Select,
   MenuItem,
   FormHelperText,
@@ -169,7 +176,7 @@ const AnnouncementForm = forwardRef<
         target: '.announcement-section-header',
         content: tTutorial('announcement_section_welcome'),
         placement: 'bottom',
-        disableBeacon: true,
+        skipBeacon: true,
       },
       {
         target: '.topic-selector',
@@ -219,16 +226,27 @@ const AnnouncementForm = forwardRef<
       [PROP_FIGURE]: '',
       [PROP_ACKNOWLEDGEMENTS]: '',
       [PROP_PREVIOUS_RAFTS]: '',
+      [PROP_AI_DISCLOSURE]: {
+        [PROP_AI_USED]: undefined,
+        [PROP_AI_STATEMENT]: '',
+      },
     },
   })
 
   // Watch the figure field to pass to the FileUploadImage component
   const figureValue = watch(PROP_FIGURE)
+  const aiUsed = watch(`${PROP_AI_DISCLOSURE}.${PROP_AI_USED}`)
 
   // Reset form with initialData when it changes
   useEffect(() => {
     if (initialData) {
-      reset(initialData)
+      reset({
+        ...initialData,
+        [PROP_AI_DISCLOSURE]: {
+          [PROP_AI_USED]: initialData[PROP_AI_DISCLOSURE]?.[PROP_AI_USED],
+          [PROP_AI_STATEMENT]: initialData[PROP_AI_DISCLOSURE]?.[PROP_AI_STATEMENT] ?? '',
+        },
+      })
     }
   }, [initialData, reset])
 
@@ -355,7 +373,9 @@ const AnnouncementForm = forwardRef<
             className="object-name-field"
             label={t('object_name')}
             error={!!errors[PROP_OBJECT_NAME]}
-            helperText={errors[PROP_OBJECT_NAME] ? t(errors[PROP_OBJECT_NAME]?.message as string) : undefined}
+            helperText={
+              errors[PROP_OBJECT_NAME] ? t(errors[PROP_OBJECT_NAME]?.message as string) : undefined
+            }
             required={true}
             {...register(PROP_OBJECT_NAME, { required: t('is_required') })}
           />
@@ -372,7 +392,9 @@ const AnnouncementForm = forwardRef<
                   multiline
                   minRows={4}
                   error={!!errors[PROP_ABSTRACT]}
-                  helperText={errors[PROP_ABSTRACT] ? t(errors[PROP_ABSTRACT]?.message as string) : undefined}
+                  helperText={
+                    errors[PROP_ABSTRACT] ? t(errors[PROP_ABSTRACT]?.message as string) : undefined
+                  }
                   required={true}
                   fullWidth
                 />
@@ -405,6 +427,59 @@ const AnnouncementForm = forwardRef<
             <FormHelperText error>
               {t(errors[PROP_FIGURE]?.message as string) || 'Error with the figure upload'}
             </FormHelperText>
+          )}
+
+          {/* AI disclosure */}
+          <FormControl
+            className="ai-disclosure-field"
+            error={!!errors[PROP_AI_DISCLOSURE]?.[PROP_AI_USED]}
+          >
+            <FormLabel required>{t('ai_disclosure_question')}</FormLabel>
+            <Controller
+              name={`${PROP_AI_DISCLOSURE}.${PROP_AI_USED}`}
+              control={control}
+              render={({ field }) => (
+                <RadioGroup
+                  row
+                  value={field.value === true ? 'yes' : field.value === false ? 'no' : ''}
+                  onChange={(event) => field.onChange(event.target.value === 'yes')}
+                >
+                  <FormControlLabel value="yes" control={<Radio />} label={t('yes')} />
+                  <FormControlLabel value="no" control={<Radio />} label={t('no')} />
+                </RadioGroup>
+              )}
+            />
+            <FormHelperText>
+              {errors[PROP_AI_DISCLOSURE]?.[PROP_AI_USED]
+                ? t(errors[PROP_AI_DISCLOSURE]?.[PROP_AI_USED]?.message as string)
+                : t('ai_disclosure_helper')}
+            </FormHelperText>
+          </FormControl>
+
+          {aiUsed === true && (
+            <FormControl error={!!errors[PROP_AI_DISCLOSURE]?.[PROP_AI_STATEMENT]}>
+              <Controller
+                name={`${PROP_AI_DISCLOSURE}.${PROP_AI_STATEMENT}`}
+                control={control}
+                render={({ field }) => (
+                  <TextField
+                    {...field}
+                    value={field.value ?? ''}
+                    label={t('ai_statement')}
+                    multiline
+                    minRows={3}
+                    fullWidth
+                    required
+                    error={!!errors[PROP_AI_DISCLOSURE]?.[PROP_AI_STATEMENT]}
+                    helperText={
+                      errors[PROP_AI_DISCLOSURE]?.[PROP_AI_STATEMENT]
+                        ? t(errors[PROP_AI_DISCLOSURE]?.[PROP_AI_STATEMENT]?.message as string)
+                        : t('ai_statement_helper')
+                    }
+                  />
+                )}
+              />
+            </FormControl>
           )}
 
           {/* Acknowledgements (Optional) */}

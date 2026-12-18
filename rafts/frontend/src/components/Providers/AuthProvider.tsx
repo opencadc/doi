@@ -67,11 +67,32 @@
 
 'use client'
 
-import { SessionProvider } from 'next-auth/react'
-import { ReactNode } from 'react'
+import { SessionProvider, useSession } from 'next-auth/react'
+import { ReactNode, useEffect, useRef } from 'react'
 
 interface AuthProviderProps {
   children: ReactNode
+}
+
+/** Reload once when a focused tab learns the shared CANFAR cookie is gone. */
+function RemoteSignOut() {
+  const { status } = useSession()
+  const wasAuthenticated = useRef(false)
+
+  useEffect(() => {
+    if (status === 'authenticated') {
+      wasAuthenticated.current = true
+      sessionStorage.removeItem('rafts-remote-signout')
+      return
+    }
+    if (status !== 'unauthenticated' || !wasAuthenticated.current) return
+    wasAuthenticated.current = false
+    if (sessionStorage.getItem('rafts-remote-signout') === '1') return
+    sessionStorage.setItem('rafts-remote-signout', '1')
+    window.location.reload()
+  }, [status])
+
+  return null
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
@@ -84,6 +105,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       refetchOnWindowFocus={true}
       refetchWhenOffline={false}
     >
+      <RemoteSignOut />
       {children}
     </SessionProvider>
   )

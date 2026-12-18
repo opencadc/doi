@@ -79,6 +79,9 @@ export const PROP_ABSTRACT = 'abstract'
 export const PROP_ACKNOWLEDGEMENTS = 'acknowledgements'
 export const PROP_PREVIOUS_RAFTS = 'relatedPublishedRafts'
 export const PROP_FIGURE = 'figure'
+export const PROP_AI_DISCLOSURE = 'aiDisclosure'
+export const PROP_AI_USED = 'used'
+export const PROP_AI_STATEMENT = 'statement'
 
 // Author Properties
 export const PROP_AUTHOR_FIRST_NAME = 'firstName'

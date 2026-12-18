@@ -137,7 +137,7 @@ const ObservationInfoForm = forwardRef<
         target: '.observation-section-header',
         content: tTutorial('observation_section_welcome'),
         placement: 'bottom',
-        disableBeacon: true,
+        skipBeacon: true,
       },
       {
         target: '.coordinates-section',
@@ -340,7 +340,9 @@ const ObservationInfoForm = forwardRef<
                 label={`${t('errors')} (${t('optional')})`}
                 error={!!errors.photometry?.errors}
                 helperText={
-                  errors.photometry?.errors ? t(errors.photometry?.errors?.message as string) : undefined
+                  errors.photometry?.errors
+                    ? t(errors.photometry?.errors?.message as string)
+                    : undefined
                 }
                 {...register(`${PROP_PHOTOMETRY}.${PROP_ERRORS}`)}
               />
@@ -353,7 +355,9 @@ const ObservationInfoForm = forwardRef<
             <InputFormField
               label={`${t('mpc_id')} (${t('optional')})`}
               error={!!errors[PROP_MPC_ID]}
-              helperText={errors[PROP_MPC_ID] ? t(errors[PROP_MPC_ID]?.message as string) : undefined}
+              helperText={
+                errors[PROP_MPC_ID] ? t(errors[PROP_MPC_ID]?.message as string) : undefined
+              }
               {...register(PROP_MPC_ID)}
             />
           </div>
@@ -363,7 +367,9 @@ const ObservationInfoForm = forwardRef<
             label={`${t('alert_id')} (${t('optional')})`}
             error={!!errors[PROP_ALERT_ID]}
             helperText={
-              errors[PROP_ALERT_ID] ? t(errors[PROP_ALERT_ID]?.message as string) : t('alert_id_helper')
+              errors[PROP_ALERT_ID]
+                ? t(errors[PROP_ALERT_ID]?.message as string)
+                : t('alert_id_helper')
             }
             {...register(PROP_ALERT_ID)}
           />
@@ -382,7 +388,9 @@ const ObservationInfoForm = forwardRef<
             className="telescope-field"
             label={`${t('telescope')} (${t('instrument')}) (${t('optional')})`}
             error={!!errors[PROP_TELESCOPE]}
-            helperText={errors[PROP_TELESCOPE] ? t(errors[PROP_TELESCOPE]?.message as string) : undefined}
+            helperText={
+              errors[PROP_TELESCOPE] ? t(errors[PROP_TELESCOPE]?.message as string) : undefined
+            }
             {...register(PROP_TELESCOPE)}
           />
           {/* File Upload Section */}

@@ -132,7 +132,7 @@ const AuthorForm = forwardRef<
         target: '.author-section-header',
         content: tTutorial('author_section_welcome'),
         placement: 'bottom',
-        disableBeacon: true,
+        skipBeacon: true,
       },
       {
         target: '.corresponding-author-section',
@@ -278,7 +278,10 @@ const AuthorForm = forwardRef<
                 error={!!errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_FIRST_NAME]}
                 helperText={
                   errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_FIRST_NAME]
-                    ? t(errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_FIRST_NAME]?.message as string)
+                    ? t(
+                        errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_FIRST_NAME]
+                          ?.message as string,
+                      )
                     : undefined
                 }
                 required={true}
@@ -294,7 +297,10 @@ const AuthorForm = forwardRef<
                 error={!!errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_LAST_NAME]}
                 helperText={
                   errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_LAST_NAME]
-                    ? t(errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_LAST_NAME]?.message as string)
+                    ? t(
+                        errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_LAST_NAME]
+                          ?.message as string,
+                      )
                     : undefined
                 }
                 required={true}
@@ -323,7 +329,10 @@ const AuthorForm = forwardRef<
                 error={!!errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_AFFILIATION]}
                 helperText={
                   errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_AFFILIATION]
-                    ? t(errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_AFFILIATION]?.message as string)
+                    ? t(
+                        errors[PROP_CORRESPONDING_AUTHOR]?.[PROP_AUTHOR_AFFILIATION]
+                          ?.message as string,
+                      )
                     : undefined
                 }
                 required={true}

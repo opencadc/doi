@@ -78,13 +78,7 @@ import { AuthState, LoginFormValues } from '@/actions/auth'
 import Turnstile from './Turnstile'
 
 interface LoginFormProps {
-  authAction: (
-    prevState: AuthState | null,
-    formData: LoginFormValues,
-  ) => Promise<{
-    success: boolean
-    error: string | null
-  }>
+  authAction: (prevState: AuthState | null, formData: FormData) => Promise<AuthState>
   returnUrl: string
 }
 
@@ -126,16 +120,21 @@ const LoginForm = ({ authAction, returnUrl }: LoginFormProps) => {
     setIsSubmitting(true)
 
     try {
-      // Call the server action with the form data and turnstile token
-      const result = await authAction(null, {
-        ...values,
-        turnstileToken: turnstileToken || undefined,
-      })
+      // FormData so the dev server-action log does not print the password.
+      const body = new FormData()
+      body.set('username', values.username)
+      body.set('password', values.password)
+      body.set('returnUrl', returnUrl)
+      if (turnstileToken) body.set('turnstileToken', turnstileToken)
+      const result = await authAction(null, body)
       setState(result)
 
-      // Handle successful login with a single redirect
       if (result.success) {
-        // Use hard navigation to ensure server components refresh with new session
+        // Browser navigation so each access host can set CADC_SSO on the way back.
+        if (result.ssoUrl) {
+          window.location.assign(result.ssoUrl)
+          return
+        }
         const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
         const url = returnUrl.startsWith(basePath) ? returnUrl : `${basePath}${returnUrl}`
         window.location.href = url

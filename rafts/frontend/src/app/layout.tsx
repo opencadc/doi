@@ -69,7 +69,7 @@ import { ReactElement } from 'react'
 import { Metadata } from 'next'
 import { RootLayoutProps } from '@/types/common'
 import { routing } from '@/i18n/routing'
-import { ThemeProvider as NextThemesProvider } from 'next-themes'
+import { ThemeModeProvider } from '@/styles/ThemeMode'
 
 //auth
 import { AuthProvider } from '@/components/Providers/AuthProvider'
@@ -100,16 +100,11 @@ const RootLayout = ({ children }: RootLayoutProps): ReactElement => {
       <body>
         <AuthProvider>
           <AppRouterCacheProvider options={{ enableCssLayer: true }}>
-            <NextThemesProvider
-              defaultTheme="system"
-              enableSystem={true}
-              attribute="class"
-              disableTransitionOnChange
-            >
+            <ThemeModeProvider>
               <ThemeProvider>
                 <ErrorBoundary>{children}</ErrorBoundary>
               </ThemeProvider>
-            </NextThemesProvider>
+            </ThemeModeProvider>
           </AppRouterCacheProvider>{' '}
         </AuthProvider>
       </body>

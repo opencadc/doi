@@ -179,7 +179,10 @@ const ADESFileUpload: React.FC<ADESFileUploadProps> = ({
   // reference changes but the value is identical (e.g. parseStoredAttachment
   // returning a new FileReference object from the same JSON on every render).
   const initialTextKey = useMemo(
-    () => (isFileReference(initialText) ? initialText.filename + initialText.uploadedAt : String(initialText ?? '')),
+    () =>
+      isFileReference(initialText)
+        ? initialText.filename + initialText.uploadedAt
+        : String(initialText ?? ''),
     [initialText],
   )
 
@@ -215,7 +218,7 @@ const ADESFileUpload: React.FC<ADESFileUploadProps> = ({
     }
 
     resolveInitialText()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTextKey])
 
   const handleFileKindChange = (event: SelectChangeEvent<ADESFileKind>) => {

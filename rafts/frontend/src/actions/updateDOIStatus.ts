@@ -73,15 +73,16 @@ import { createDoiFormData } from '@/actions/utils/doiFormData'
 import { IResponseData } from '@/actions/types'
 import { BackendStatusType, getStatusDisplayName } from '@/shared/backendStatus'
 import { parseXmlToJson } from '@/utilities/xmlParser'
+import { DOIData } from '@/types/doi'
 
 /**
- * Fetch the current status of a DOI from the backend via GET /instances/{DOINum}/status.
- * This is the authoritative status from the VOSpace node properties.
+ * Fetch DOI status, including the vault data directory the service created.
+ * GET /instances/{DOINum}/status
  */
-export const getDOICurrentStatus = async (
+export const getDOIStatus = async (
   doiId: string,
   accessToken: string,
-): Promise<string | null> => {
+): Promise<DOIData | null> => {
   try {
     const url = `${SUBMIT_DOI_URL}/${doiId}/status`
     const response = await fetch(url, {
@@ -93,18 +94,30 @@ export const getDOICurrentStatus = async (
     })
 
     if (!response.ok) {
-      console.warn(`[getDOICurrentStatus] ${doiId}: HTTP ${response.status}`)
+      console.warn(`[getDOIStatus] ${doiId}: HTTP ${response.status}`)
       return null
     }
 
     const xmlString = await response.text()
-    console.log(`[getDOICurrentStatus] ${doiId}: raw response:`, xmlString)
+    console.log(`[getDOIStatus] ${doiId}: raw response:`, xmlString)
     const parsed = await parseXmlToJson(`<doiStatuses>${xmlString}</doiStatuses>`)
-    return parsed[0]?.status || null
+    return parsed[0] ?? null
   } catch (error) {
-    console.warn('[getDOICurrentStatus] Error:', error)
+    console.warn('[getDOIStatus] Error:', error)
     return null
   }
+}
+
+/**
+ * Fetch the current status of a DOI from the backend via GET /instances/{DOINum}/status.
+ * This is the authoritative status from the VOSpace node properties.
+ */
+export const getDOICurrentStatus = async (
+  doiId: string,
+  accessToken: string,
+): Promise<string | null> => {
+  const record = await getDOIStatus(doiId, accessToken)
+  return record?.status || null
 }
 
 /**

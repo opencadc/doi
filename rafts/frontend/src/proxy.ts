@@ -67,6 +67,7 @@
 
 import { auth } from '@/auth/cadc-auth/credentials'
 import { parseCADCSSOCookie } from '@/auth/cadc-auth/parseCADCSSOCookie'
+import { sharedSsoCookieMissing, ssoReturnPath } from '@/auth/cadc-auth/accessSso'
 import createIntlMiddleware from 'next-intl/middleware'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -95,6 +96,23 @@ const canAccessRoute = (path: string, role?: string): boolean => {
   return true
 }
 
+/** Drop the RAFTS session cookies. CADC_SSO is left for the access service. */
+const expireRaftSession = (response: NextResponse, request: NextRequest) => {
+  const https = request.nextUrl.protocol === 'https:'
+  for (const { name } of request.cookies.getAll()) {
+    if (!name.includes('authjs.')) continue
+    response.cookies.set({
+      name,
+      value: '',
+      path: '/',
+      maxAge: 0,
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: https || name.startsWith('__Secure-') || name.startsWith('__Host-'),
+    })
+  }
+}
+
 // Strip locale prefix from pathname (e.g., /en/view/rafts -> /view/rafts)
 const stripLocale = (pathname: string): string => {
   const localePattern = /^\/(en|fr)(\/|$)/
@@ -111,36 +129,72 @@ const proxy = async (request: NextRequest) => {
     publicPaths.some((path) => pathnameWithoutLocale.startsWith(path))
 
   // Get session
-  const session = await auth()
+  let session = await auth()
   const userRole = session?.user?.role
+
+  // Logout on another CANFAR host expires CADC_SSO. End the RAFTS session too.
+  const signedOutElsewhere =
+    !!session &&
+    sharedSsoCookieMissing(request.nextUrl.hostname, request.cookies.get('CADC_SSO')?.value)
+  if (signedOutElsewhere) {
+    session = null
+    console.info('[SSO] CADC_SSO is gone; ending the RAFTS session')
+  }
 
   // Skip locale handling for API routes
   // Note: Next.js automatically strips basePath in middleware when configured in next.config.ts
   const pathname = request.nextUrl.pathname
+
+  if (signedOutElsewhere && pathname.startsWith('/api/auth/session')) {
+    const response = NextResponse.json(null)
+    response.headers.set('Cache-Control', 'no-store, max-age=0')
+    expireRaftSession(response, request)
+    return response
+  }
 
   if (pathname.startsWith('/api/')) {
     // For API routes, just return without locale handling
     const response = NextResponse.next()
     response.headers.set('Cache-Control', 'no-store, max-age=0')
     response.headers.set('Pragma', 'no-cache')
+    if (signedOutElsewhere) expireRaftSession(response, request)
     return response
   }
 
-  // SSO auto-login: if no session but CADC_SSO cookie is present, bootstrap a session.
-  // This runs on ALL pages (public and protected) so the user appears logged in everywhere.
-  // Skip paths that would cause loops (login, SSO endpoint itself).
+  if (signedOutElsewhere && !request.cookies.get('rafts-sso-end')) {
+    const response = NextResponse.redirect(request.nextUrl)
+    expireRaftSession(response, request)
+    response.cookies.set({
+      name: 'rafts-sso-end',
+      value: '1',
+      path: '/',
+      maxAge: 10,
+      httpOnly: true,
+      sameSite: 'lax',
+    })
+    return response
+  }
+
+  // SSO auto-login: a CADC_SSO cookie from canfar.net or cadc-ccda is enough.
+  // Login pages are included so a visitor who is already signed in on another
+  // CANFAR app does not have to type a password. sso=failed stops a loop when
+  // the token is rejected.
   const isStaleSession = session && (!session.user?.name || session.user.name.includes('undefined'))
-  const ssoSkipPaths = ['/login', '/login-required', '/api/auth']
-  const shouldSkipSso = ssoSkipPaths.some((p) => pathnameWithoutLocale.startsWith(p))
+  const ssoFailed = request.nextUrl.searchParams.get('sso') === 'failed'
+  const shouldSkipSso = pathnameWithoutLocale.startsWith('/api/auth') || ssoFailed
 
   if ((!session || isStaleSession) && !shouldSkipSso) {
     const cadcSso = request.cookies.get('CADC_SSO')?.value
     const ssoToken = cadcSso ? parseCADCSSOCookie(cadcSso) : null
 
     if (cadcSso && ssoToken) {
-      const returnPath = request.nextUrl.pathname || '/'
+      const returnPath = ssoReturnPath(
+        request.nextUrl.pathname || '/',
+        request.nextUrl.searchParams.get('returnUrl'),
+      )
       const ssoUrl = request.nextUrl.clone()
       ssoUrl.pathname = '/api/auth/sso'
+      ssoUrl.search = ''
       ssoUrl.searchParams.set('returnUrl', returnPath)
       console.log('[Proxy] SSO redirect for', ssoToken.userID, 'from', returnPath)
       return NextResponse.redirect(ssoUrl)

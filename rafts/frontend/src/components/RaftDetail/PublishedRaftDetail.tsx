@@ -168,6 +168,7 @@ export default function RaftDetail({ raftData }: RaftDetailProps) {
               abstract={raftData.observationInfo?.abstract}
               authorInfo={raftData.authorInfo}
               acknowledgements={raftData.observationInfo?.acknowledgements}
+              aiDisclosure={raftData.observationInfo?.aiDisclosure}
             />
           )}
 

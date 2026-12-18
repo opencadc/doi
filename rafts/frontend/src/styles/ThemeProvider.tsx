@@ -82,10 +82,10 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
   const theme = useAppTheme()
 
   // Don't render MUI components until after hydration to prevent flash
-  // next-themes sets the class on <html> before hydration via blocking script,
+  // ThemeMode sets the class on <html> before hydration via a blocking script,
   // but MUI needs to wait for client-side JS to determine the correct theme
   if (!mounted) {
-    // Return minimal shell that respects CSS variables set by next-themes
+    // Return minimal shell that respects CSS variables set by the theme script
     return <div style={{ visibility: 'hidden' }}>{children}</div>
   }
 

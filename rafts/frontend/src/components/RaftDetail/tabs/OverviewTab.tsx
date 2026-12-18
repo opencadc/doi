@@ -80,6 +80,10 @@ interface OverviewTabProps {
   relatedPublishedRafts?: string
   authorInfo?: TAuthor | null
   acknowledgements?: string
+  aiDisclosure?: {
+    used?: boolean
+    statement?: string
+  }
   figure?: string
   /** DOI identifier for resolving FileReference attachments */
   doiId?: string
@@ -93,6 +97,7 @@ export default function OverviewTab({
   relatedPublishedRafts,
   authorInfo,
   acknowledgements,
+  aiDisclosure,
   figure,
   doiId,
   dataDirectory,
@@ -166,8 +171,14 @@ export default function OverviewTab({
           <Grid container spacing={2}>
             {/* Corresponding Author */}
             {authorInfo?.correspondingAuthor && (
-              <Grid size={{ xs: 12, md: 6 }}>
-                <Box sx={{ mb: 3 }}>
+              <Grid
+                size={
+                  authorInfo.contributingAuthors && authorInfo.contributingAuthors.length > 0
+                    ? { xs: 12, lg: 6 }
+                    : { xs: 12 }
+                }
+              >
+                <Box>
                   <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
                     Corresponding Author
                   </Typography>
@@ -177,7 +188,7 @@ export default function OverviewTab({
                         {authorInfo.correspondingAuthor.firstName?.[0] || ''}
                         {authorInfo.correspondingAuthor.lastName?.[0] || ''}
                       </Avatar>
-                      <Box>
+                      <Box sx={{ minWidth: 0 }}>
                         <Typography variant="subtitle1">
                           {authorInfo.correspondingAuthor.firstName}{' '}
                           {authorInfo.correspondingAuthor.lastName}
@@ -188,32 +199,36 @@ export default function OverviewTab({
                         <Typography variant="body2" color="text.secondary">
                           {authorInfo.correspondingAuthor.affiliation}
                         </Typography>
-                        <Typography variant="body2" color="primary">
+                        <Typography
+                          variant="body2"
+                          color="primary"
+                          sx={{ overflowWrap: 'anywhere' }}
+                        >
                           {authorInfo.correspondingAuthor.email}
                         </Typography>
                       </Box>
                     </Box>
                   </Paper>
-                </Box>{' '}
+                </Box>
               </Grid>
             )}
             {/* Contributing Authors */}
-            <Grid size={{ xs: 12, md: 6 }}>
-              {authorInfo?.contributingAuthors && authorInfo.contributingAuthors.length > 0 && (
+            {authorInfo?.contributingAuthors && authorInfo.contributingAuthors.length > 0 && (
+              <Grid size={{ xs: 12, lg: 6 }}>
                 <Box>
                   <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
                     Contributing Authors
                   </Typography>
                   <Grid container spacing={2}>
                     {authorInfo.contributingAuthors.map((author, index) => (
-                      <Grid size={{ lg: 12 }} key={index}>
+                      <Grid size={{ xs: 12 }} key={index}>
                         <Paper variant="outlined" sx={{ p: 2 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                             <Avatar sx={{ bgcolor: 'secondary.main' }}>
                               {author.firstName?.[0] || ''}
                               {author.lastName?.[0] || ''}
                             </Avatar>
-                            <Box>
+                            <Box sx={{ minWidth: 0 }}>
                               <Typography variant="subtitle1">
                                 {author.firstName} {author.lastName}
                               </Typography>
@@ -223,7 +238,11 @@ export default function OverviewTab({
                               <Typography variant="body2" color="text.secondary">
                                 {author.affiliation}
                               </Typography>
-                              <Typography variant="body2" color="primary">
+                              <Typography
+                                variant="body2"
+                                color="primary"
+                                sx={{ overflowWrap: 'anywhere' }}
+                              >
                                 {author.email}
                               </Typography>
                             </Box>
@@ -233,8 +252,8 @@ export default function OverviewTab({
                     ))}
                   </Grid>
                 </Box>
-              )}
-            </Grid>{' '}
+              </Grid>
+            )}
           </Grid>
 
           {/* Collaborations */}
@@ -256,6 +275,25 @@ export default function OverviewTab({
           )}
         </Box>
 
+        {typeof aiDisclosure?.used === 'boolean' && (
+          <Box sx={{ mb: 4 }}>
+            <Typography variant="h6" gutterBottom>
+              AI disclosure
+            </Typography>
+            <Paper variant="outlined" sx={{ p: 2, overflow: 'hidden' }}>
+              <Typography variant="body1">{aiDisclosure.used ? 'Yes' : 'No'}</Typography>
+              {aiDisclosure.used && aiDisclosure.statement && (
+                <Typography
+                  variant="body1"
+                  sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', mt: 1 }}
+                >
+                  {aiDisclosure.statement}
+                </Typography>
+              )}
+            </Paper>
+          </Box>
+        )}
+
         {/* Acknowledgements */}
         {acknowledgements && (
           <Grid container spacing={2}>
@@ -265,7 +303,10 @@ export default function OverviewTab({
                   Acknowledgements
                 </Typography>
                 <Paper variant="outlined" sx={{ p: 2, overflow: 'hidden' }}>
-                  <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                  <Typography
+                    variant="body1"
+                    sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
+                  >
                     {acknowledgements}
                   </Typography>
                 </Paper>
@@ -277,7 +318,10 @@ export default function OverviewTab({
                   Related RAFTSs
                 </Typography>
                 <Paper variant="outlined" sx={{ p: 2, overflow: 'hidden' }}>
-                  <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                  <Typography
+                    variant="body1"
+                    sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
+                  >
                     {relatedPublishedRafts}
                   </Typography>
                 </Paper>

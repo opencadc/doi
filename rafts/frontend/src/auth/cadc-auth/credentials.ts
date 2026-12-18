@@ -177,9 +177,8 @@ export const {
         token.affiliation = user.affiliation
         const firstName = user.firstName?.trim()
         const lastName = user.lastName?.trim()
-        token.name = firstName || lastName
-          ? [firstName, lastName].filter(Boolean).join(' ')
-          : user.id || ''
+        token.name =
+          firstName || lastName ? [firstName, lastName].filter(Boolean).join(' ') : user.id || ''
       }
       return token
     },

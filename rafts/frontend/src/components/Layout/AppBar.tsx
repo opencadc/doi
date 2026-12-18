@@ -89,6 +89,7 @@ import { useState } from 'react'
 import { useRouter, Link } from '@/i18n/routing'
 import { Session } from 'next-auth'
 import { signOut } from 'next-auth/react'
+import { accessLogoutUrl } from '@/auth/cadc-auth/accessSso'
 
 import SolarSystem from '@/components/Layout/SolarLogo'
 import ThemeToggle from '@/components/Layout/ThemeToggle'
@@ -114,10 +115,9 @@ const AppBar = ({ session }: AppBarProps) => {
   const onSignOut = async () => {
     handleCloseMenu()
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || ''
-    await signOut({
-      redirect: true,
-      redirectTo: basePath ? `${basePath}/` : '/',
-    })
+    await signOut({ redirect: false })
+    const landing = `${window.location.origin}${basePath}/`
+    window.location.assign(accessLogoutUrl(landing))
   }
 
   const handleSignIn = () => {

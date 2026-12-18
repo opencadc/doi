@@ -69,6 +69,7 @@
 
 import { useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import { TMiscInfo, miscInfoSchema } from '@/shared/model'
 import { useEffect, useMemo, useImperativeHandle, forwardRef } from 'react'
 
@@ -137,7 +138,7 @@ const MiscellaneousInfoForm = forwardRef<
         target: '.misc-section-header',
         content: tTutorial('misc_section_welcome'),
         placement: 'bottom',
-        disableBeacon: true,
+        skipBeacon: true,
       },
       {
         target: '.key-value-section',
@@ -167,7 +168,7 @@ const MiscellaneousInfoForm = forwardRef<
     setValue,
     watch,
     formState: { errors, isDirty },
-  } = useForm<TMiscInfo>({
+  } = useForm<z.input<typeof miscInfoSchema>, unknown, TMiscInfo>({
     resolver: zodResolver(miscInfoSchema),
     mode: 'onBlur',
     defaultValues: initialData || {
@@ -193,7 +194,7 @@ const MiscellaneousInfoForm = forwardRef<
 
   // Expose getCurrentValues via ref for parent to get form values before submit
   useImperativeHandle(ref, () => ({
-    getCurrentValues: () => getValues(),
+    getCurrentValues: () => getValues() as TMiscInfo,
   }))
 
   const onSubmit = (data: TMiscInfo) => {

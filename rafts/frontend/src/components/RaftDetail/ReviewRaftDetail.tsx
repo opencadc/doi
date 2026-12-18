@@ -161,6 +161,7 @@ export default function ReviewRaftDetail({
                   figure={raftData.observationInfo?.figure}
                   authorInfo={raftData.authorInfo}
                   acknowledgements={raftData.observationInfo?.acknowledgements}
+                  aiDisclosure={raftData.observationInfo?.aiDisclosure}
                   doiId={raftData.id}
                   dataDirectory={raftData.dataDirectory}
                 />

@@ -123,15 +123,18 @@ export const getDOIRaft = async (dataIdentifier: string): Promise<IResponseData<
           journalRef: null,
           reviewer: null,
         }
-        console.log(`[getDOIRaft] ${dataIdentifier}: recovered status="${status}" from /status endpoint`)
+        console.log(
+          `[getDOIRaft] ${dataIdentifier}: recovered status="${status}" from /status endpoint`,
+        )
       } else {
         console.error('[getDOIRaft] No matching DOI found for:', dataIdentifier)
         return { success: false, message: `No matching DOI found for: ${dataIdentifier}` }
       }
     } else {
-      console.log(`[getDOIRaft] ${dataIdentifier}: backend status="${matchingDoi.status}", reviewer="${matchingDoi.reviewer || 'none'}"`)
+      console.log(
+        `[getDOIRaft] ${dataIdentifier}: backend status="${matchingDoi.status}", reviewer="${matchingDoi.reviewer || 'none'}"`,
+      )
     }
-
 
     // Try to download RAFT.json first (skip if dataDirectory is not available)
     const response = matchingDoi.dataDirectory

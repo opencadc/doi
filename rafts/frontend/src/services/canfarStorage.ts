@@ -294,9 +294,12 @@ export const uploadFile = async (
   doiIdentifier: string,
   fileJson: TRaftContext,
   accessToken: string,
+  dataDirectory?: string,
 ): Promise<StorageResponse<{ uploaded: boolean }>> => {
   try {
-    const currentPath = getCurrentPath(doiIdentifier)
+    const currentPath = dataDirectory?.trim()
+      ? dataDirectory.trim().replace(/^\/+/, '').replace(/\/+$/, '')
+      : getCurrentPath(doiIdentifier)
     const filePath = `${currentPath}/${DEFAULT_RAFT_NAME}`
 
     // Step 1: Ensure the DataNode exists (required before upload)
@@ -391,7 +394,7 @@ export const updateRaftMetadata = async (
     const doiIndex = parts.findIndex((p) => p.startsWith('RAFTS-'))
     const doiIdentifier = doiIndex >= 0 ? parts[doiIndex] : parts[parts.length - 2]
 
-    const uploadResult = await uploadFile(doiIdentifier, updatedData, accessToken)
+    const uploadResult = await uploadFile(doiIdentifier, updatedData, accessToken, dataDirectory)
     if (uploadResult.error) {
       return { success: false, message: uploadResult.error.message }
     }
@@ -435,7 +438,9 @@ export const downloadRaftFilePublic = async (
     // If configured vault is not production, try production as fallback
     if (VAULT_BASE_ENDPOINT !== VAULT_PROD_ENDPOINT) {
       const prodUrl = `${VAULT_PROD_ENDPOINT}/${filePath}`
-      console.log(`[downloadRaftFilePublic] RC returned ${response.status}, trying prod: ${prodUrl}`)
+      console.log(
+        `[downloadRaftFilePublic] RC returned ${response.status}, trying prod: ${prodUrl}`,
+      )
       const prodResponse = await fetch(prodUrl, { method: 'GET' })
 
       if (prodResponse.ok) {
@@ -444,12 +449,16 @@ export const downloadRaftFilePublic = async (
       }
 
       const errorText = (await prodResponse.text()) || 'Failed to download public RAFT file'
-      console.error('[downloadRaftFilePublic] Prod also failed:', prodResponse.status, errorText)
+      if (prodResponse.status !== 404) {
+        console.error('[downloadRaftFilePublic] Prod also failed:', prodResponse.status, errorText)
+      }
       return { success: false, message: errorText }
     }
 
     const errorText = (await response.text()) || 'Failed to download public RAFT file'
-    console.error('[downloadRaftFilePublic] Error:', response.status, errorText)
+    if (response.status !== 404) {
+      console.error('[downloadRaftFilePublic] Error:', response.status, errorText)
+    }
     return { success: false, message: errorText }
   } catch (error) {
     console.error('[downloadRaftFilePublic] Exception:', error)
@@ -479,7 +488,11 @@ export const downloadRaftFile = async (
     })
     if (!response.ok) {
       const errorText = (await response.text()) || 'Failed to download a RAFT file'
-      console.error('[downloadRaftFile] Error:', response.status, errorText)
+      // A missing RAFTS.json is a normal case: callers fall back to DataCite.
+      // console.error here surfaces as a Next.js dev overlay during page render.
+      if (response.status !== 404) {
+        console.error('[downloadRaftFile] Error:', response.status, errorText)
+      }
       return {
         success: false,
         message: errorText,
